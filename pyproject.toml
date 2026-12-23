@@ -1,0 +1,27 @@
+[project]
+name = "nplusone-side-by-side"
+version = "0"
+description = "The same N+1 queries on PostgreSQL, checked by pytest-queryguard and Rowtrap"
+requires-python = ">=3.12"
+dependencies = [
+    "django==6.1.4",
+    "psycopg[binary]>=3.2",
+    "pytest>=8",
+    "pytest-django>=4.11",
+    "pytest-queryguard[django]==1.4.0",
+]
+
+[dependency-groups]
+dev = ["ruff"]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "settings"
+pythonpath = ["."]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+extend-exclude = ["shop/migrations"]

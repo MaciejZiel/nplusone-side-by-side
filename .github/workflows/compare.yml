@@ -1,0 +1,93 @@
+name: compare
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  DB_HOST: 127.0.0.1
+
+jobs:
+  # Every case alone under each tool. Fails if the table in README.md is out of date.
+  cases:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: uv sync --locked
+      - run: uv run ruff check . && uv run ruff format --check .
+      - name: Start PostgreSQL with pg_stat_statements
+        run: |
+          docker run -d --name postgres -p 5432:5432 \
+            -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=demo \
+            postgres:17 -c shared_preload_libraries=pg_stat_statements
+          timeout 60 bash -c 'until docker exec postgres pg_isready -h 127.0.0.1 -q; do sleep 1; done'
+      - name: Download Rowtrap
+        env:
+          VERSION: v1.4.0
+          SHA256: 2614e17d2f6d779285fae00598cb6c8edaa4b67e338b49b86050d0a35a12a66e
+        run: |
+          mkdir "$RUNNER_TEMP/rowtrap" && cd "$RUNNER_TEMP/rowtrap"
+          curl -fsSLO "https://github.com/rossbuckley/rowtrap/releases/download/$VERSION/rowtrap-linux-x86_64.tar.gz"
+          echo "$SHA256  rowtrap-linux-x86_64.tar.gz" | sha256sum --check
+          tar -xzf rowtrap-linux-x86_64.tar.gz
+          echo "ROWTRAP=$PWD/rowtrap" >> "$GITHUB_ENV"
+      - run: uv run python compare.py --check
+
+  # The whole suite at once, each tool set up the way its README says.
+  suite:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: demo
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      CLEAN: fixed or pagination or reload
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: uv sync --locked
+
+      - name: pytest-queryguard passes the clean tests
+        run: uv run pytest -k "$CLEAN"
+      - name: Rowtrap passes the clean tests
+        uses: rossbuckley/rowtrap@7857c9ed8754df6a90b4b80eed5f8dd0cb3d9d73 # v1.4.0
+        with:
+          upstream: "127.0.0.1:5432"
+          test-command: uv run pytest -p no:queryguard -k "$CLEAN"
+
+      - name: pytest-queryguard on the tests with a problem
+        id: queryguard
+        continue-on-error: true
+        run: uv run pytest -k "not ($CLEAN)"
+      - name: Rowtrap on the tests with a problem
+        id: rowtrap
+        continue-on-error: true
+        uses: rossbuckley/rowtrap@7857c9ed8754df6a90b4b80eed5f8dd0cb3d9d73 # v1.4.0
+        with:
+          upstream: "127.0.0.1:5432"
+          test-command: uv run pytest -p no:queryguard -k "not ($CLEAN)"
+      - name: Both must have failed
+        env:
+          QUERYGUARD: ${{ steps.queryguard.outcome }}
+          ROWTRAP_GATE: ${{ steps.rowtrap.outputs.exit-code }}
+        run: test "$QUERYGUARD" = failure && test "$ROWTRAP_GATE" = 2

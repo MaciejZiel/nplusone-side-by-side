@@ -10,14 +10,40 @@ I wrote pytest-queryguard, so read this with that in mind. The cases are not a r
 ## Results
 
 <!-- results: begin -->
+| Case | `SELECT`s | after the fix | pytest-queryguard | Rowtrap |
+|---|---:|---:|---|---|
+| Lazy load per row, 10 rows | 11 | 1 | found | found |
+| The same loop, 2 rows | 3 | 1 | found | **missed** |
+| The same loop, run by a fixture | 11 | 1 | **missed** | found |
+| The same loop, in a subprocess | 11 | 1 | **missed** | found |
+| The same loop, 600 ms of work per row | 5 | 1 | found | **missed**; with options: found |
+| One `get()` per id, 8 ids from the caller | 8 | 1 | found | **missed**; with options: found |
+| One `get()` per id, 4 ids | 4 | 1 | **missed**; with options: found | **missed** |
+| One `SELECT` that returns 1,000 rows (not an N+1) | 1 | 1 | not checked | found |
+| Keyset pagination, 7 pages | 7 | – | quiet | quiet; with options: **flagged** |
+| The test reloads 6 rows to check them | 7 | – | quiet | **flagged** |
+
+Of the 8 fixed versions, pytest-queryguard flagged 0 and Rowtrap flagged 0, with or without the options.
 <!-- results: end -->
 
-"Found" means the tool failed the run. Each case runs alone, with the tool's default settings. "With options" is a second run with the settings its documentation gives for such a case:
+"Found" and "flagged" both mean that the tool failed the run; the last two cases have nothing to fix in the app. Each case runs alone, with the tool's default settings. "With options" is a second run with the settings its documentation gives for such a case:
 
 - pytest-queryguard: `queryguard_small_repeat_threshold=3`
 - Rowtrap: `--burst-gap-ms 1000 --max-possible-loops 0`
 
 The `SELECT` columns don't come from either tool. They are what PostgreSQL counted in `pg_stat_statements` for the app's tables, with both tools off.
+
+## Why they differ
+
+- **2 rows:** Rowtrap needs at least 3 different parent rows, because batching one or two saves nothing. pytest-queryguard sees the ORM load the same relationship for a second object, and that is enough.
+- **Fixture:** pytest-queryguard measures only the test body, so that rows seeded in fixtures don't raise alarms. An N+1 that runs in a fixture passes, unless the fixture checks it with `record_queries()`. On the wire there is no difference between a fixture and a test.
+- **Subprocess:** the plugin sees only its own process. Rowtrap sees every process that connects through it.
+- **Slow loop:** Rowtrap ends a loop after a pause of 500 ms. `--burst-gap-ms` raises that.
+- **Ids from the caller:** Rowtrap reports an N+1 when an earlier query returned the keys. Here none did, so it lists a "possible loop" from 5 different values on, and fails only with `--max-possible-loops`. pytest-queryguard counts repeats of one statement: 5 by default, fewer with `queryguard_small_repeat_threshold`.
+- **Pagination:** to `--max-possible-loops 0`, seven pages are seven runs of one query with different values.
+- **Reloading rows:** these queries come from the test's own assertions. pytest-queryguard knows the calling line and leaves test code out. Rowtrap doesn't see the caller, and the queries are real.
+
+Neither replaces the other. The plugin names the line and the relationship to fix, but only for Python tests on Django or SQLAlchemy. The tap works for any language and catches what happens outside the test body, but it can't tell test code from app code.
 
 ## Run it
 

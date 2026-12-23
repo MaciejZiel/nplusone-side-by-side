@@ -40,6 +40,9 @@ CASES = [
 ]
 FIXED = [(f"{test}_fixed", "", False) for test, _, problem in CASES if problem]
 
+# pytest-queryguard has no rule for the size of a result.
+NOT_CHECKED = {("test_unbounded_select", "queryguard")}
+
 # The options that the tools' own documentation gives for the cases they miss.
 QUERYGUARD_OPTIONS = ["-o", "queryguard_small_repeat_threshold=3"]
 ROWTRAP_OPTIONS = ["--burst-gap-ms", "1000", "--max-possible-loops", "0"]
@@ -112,11 +115,14 @@ def rowtrap(test, database, *options):
         return result.returncode == 2
 
 
-def cell(default, with_options, problem):
+def cell(test, tool, default, with_options, problem):
+    if (test, tool) in NOT_CHECKED:
+        return "not checked"
+
     def word(flagged):
         if problem:
             return "found" if flagged else "**missed**"
-        return "**false alarm**" if flagged else "quiet"
+        return "**flagged**" if flagged else "quiet"
 
     if default == with_options:
         return word(default)
@@ -151,7 +157,7 @@ def table(rows):
     for test, title, problem in CASES:
         row = rows[test]
         fixed = rows[f"{test}_fixed"]["selects"] if problem else "–"
-        cells = [cell(*row[tool], problem) for tool in ("queryguard", "rowtrap")]
+        cells = [cell(test, tool, *row[tool], problem) for tool in ("queryguard", "rowtrap")]
         lines.append(f"| {title} | {row['selects']} | {fixed} | {cells[0]} | {cells[1]} |")
     alarms = {
         tool: sum(any(rows[test][tool]) for test, _, _ in FIXED)

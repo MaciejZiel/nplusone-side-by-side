@@ -59,7 +59,9 @@ jobs:
           --health-timeout 5s
           --health-retries 10
     env:
-      CLEAN: fixed or pagination or reload
+      CLEAN: fixed or pagination
+      # The reload case is left out: only Rowtrap flags it, see README.md.
+      PROBLEMS: not fixed and not pagination and not reload
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -78,14 +80,14 @@ jobs:
       - name: pytest-queryguard on the tests with a problem
         id: queryguard
         continue-on-error: true
-        run: uv run pytest -k "not ($CLEAN)"
+        run: uv run pytest -k "$PROBLEMS"
       - name: Rowtrap on the tests with a problem
         id: rowtrap
         continue-on-error: true
         uses: rossbuckley/rowtrap@7857c9ed8754df6a90b4b80eed5f8dd0cb3d9d73 # v1.4.0
         with:
           upstream: "127.0.0.1:5432"
-          test-command: uv run pytest -p no:queryguard -k "not ($CLEAN)"
+          test-command: uv run pytest -p no:queryguard -k "$PROBLEMS"
       - name: Both must have failed
         env:
           QUERYGUARD: ${{ steps.queryguard.outcome }}

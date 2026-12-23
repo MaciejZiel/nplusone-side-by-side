@@ -20,7 +20,7 @@ I wrote pytest-queryguard, so read this with that in mind. The cases are not a r
 | One `get()` per id, 8 ids from the caller | 8 | 1 | found | **missed**; with options: found |
 | One `get()` per id, 4 ids | 4 | 1 | **missed**; with options: found | **missed** |
 | One `SELECT` that returns 1,000 rows (not an N+1) | 1 | 1 | not checked | found |
-| Keyset pagination, 7 pages | 7 | – | quiet | quiet; with options: **flagged** |
+| Keyset pagination, 6 pages | 7 | – | quiet | quiet; with options: **flagged** |
 | The test reloads 6 rows to check them | 7 | – | quiet | **flagged** |
 
 Of the 8 fixed versions, pytest-queryguard flagged 0 and Rowtrap flagged 0, with or without the options.
@@ -40,14 +40,14 @@ The `SELECT` columns don't come from either tool. They are what PostgreSQL count
 - **Subprocess:** the plugin sees only its own process. Rowtrap sees every process that connects through it.
 - **Slow loop:** Rowtrap ends a loop after a pause of 500 ms. `--burst-gap-ms` raises that.
 - **Ids from the caller:** Rowtrap reports an N+1 when an earlier query returned the keys. Here none did, so it lists a "possible loop" from 5 different values on, and fails only with `--max-possible-loops`. pytest-queryguard counts repeats of one statement: 5 by default, fewer with `queryguard_small_repeat_threshold`.
-- **Pagination:** to `--max-possible-loops 0`, seven pages are seven runs of one query with different values.
+- **Pagination:** six pages take seven queries, because the last one finds nothing. To `--max-possible-loops 0` they are one query repeated with different values.
 - **Reloading rows:** these queries come from the test's own assertions. pytest-queryguard knows the calling line and leaves test code out. Rowtrap doesn't see the caller, and the queries are real.
 
-Neither replaces the other. The plugin names the line and the relationship to fix, but only for Python tests on Django or SQLAlchemy. The tap works for any language and catches what happens outside the test body, but it can't tell test code from app code.
+In short, the plugin names the line and the relationship to fix, but it only works in Python tests on Django or SQLAlchemy. The tap works with any language and sees queries from outside the test body, but it needs PostgreSQL and can't tell test code from app code.
 
 ## Run it
 
-You need [uv](https://docs.astral.sh/uv/) and Docker:
+You need [uv](https://docs.astral.sh/uv/) and Docker, and for the last two commands [Rowtrap](https://github.com/rossbuckley/rowtrap#run-it-locally-or-in-other-ci):
 
 ```bash
 docker run -d --rm --name nplusone-demo -p 127.0.0.1:55432:5432 \

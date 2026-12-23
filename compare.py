@@ -35,7 +35,7 @@ CASES = [
     ("test_ids_from_a_request", "One `get()` per id, 8 ids from the caller", True),
     ("test_four_ids_from_a_request", "One `get()` per id, 4 ids", True),
     ("test_unbounded_select", "One `SELECT` that returns 1,000 rows (not an N+1)", True),
-    ("test_pagination", "Keyset pagination, 7 pages", False),
+    ("test_pagination", "Keyset pagination, 6 pages", False),
     ("test_assertions_reload_rows", "The test reloads 6 rows to check them", False),
 ]
 FIXED = [(f"{test}_fixed", "", False) for test, _, problem in CASES if problem]

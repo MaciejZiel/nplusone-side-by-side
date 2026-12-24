@@ -1,6 +1,9 @@
 """The application code: each function with a problem has a version without it."""
 
 import time
+from concurrent.futures import ThreadPoolExecutor
+
+from django.db import connection
 
 from shop.models import Author, Book
 
@@ -12,6 +15,28 @@ def book_lines():
 def book_lines_fixed():
     books = Book.objects.select_related("author")
     return [f"{book.title} by {book.author.name}" for book in books]
+
+
+def batch_lines(books):
+    """One worker's batch, on one connection: Django gives each thread its own, and leaves it open."""
+    try:
+        return [f"{book.title} by {book.author.name}" for book in books]
+    finally:
+        connection.close()
+
+
+def pooled_book_lines():
+    books = list(Book.objects.all())
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        batches = pool.map(batch_lines, [books[i::4] for i in range(4)])
+        return [line for batch in batches for line in batch]
+
+
+def pooled_book_lines_fixed():
+    books = list(Book.objects.select_related("author"))
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        batches = pool.map(batch_lines, [books[i::4] for i in range(4)])
+        return [line for batch in batches for line in batch]
 
 
 def titles_for_ids(ids):

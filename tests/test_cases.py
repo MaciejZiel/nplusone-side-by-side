@@ -71,6 +71,18 @@ def test_other_process_fixed(make_books):
     assert len(run_report("--fixed")) == 10
 
 
+@pytest.mark.django_db(transaction=True)
+def test_thread_pool(make_books):
+    make_books(10)
+    assert len(catalog.pooled_book_lines()) == 10
+
+
+@pytest.mark.django_db(transaction=True)
+def test_thread_pool_fixed(make_books):
+    make_books(10)
+    assert len(catalog.pooled_book_lines_fixed()) == 10
+
+
 def test_slow_loop(make_books):
     make_books(4)
     assert len(catalog.slow_book_lines(0.6)) == 4

@@ -31,6 +31,7 @@ CASES = [
     ("test_two_rows", "The same loop, 2 rows", True),
     ("test_in_a_fixture", "The same loop, run by a fixture", True),
     ("test_other_process", "The same loop, in a subprocess", True),
+    ("test_thread_pool", "The same loop, over a pool of 4 threads", True),
     ("test_slow_loop", "The same loop, 600 ms of work per row", True),
     ("test_ids_from_a_request", "One `get()` per id, 8 ids from the caller", True),
     ("test_four_ids_from_a_request", "One `get()` per id, 4 ids", True),

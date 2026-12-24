@@ -16,6 +16,7 @@ I wrote pytest-queryguard, so read this with that in mind. The cases are not a r
 | The same loop, 2 rows | 3 | 1 | found | **missed** |
 | The same loop, run by a fixture | 11 | 1 | **missed** | found |
 | The same loop, in a subprocess | 11 | 1 | **missed** | found |
+| The same loop, over a pool of 4 threads | 11 | 1 | found | found |
 | The same loop, 600 ms of work per row | 5 | 1 | found | **missed**; with options: found |
 | One `get()` per id, 8 ids from the caller | 8 | 1 | found | **missed**; with options: found |
 | One `get()` per id, 4 ids | 4 | 1 | **missed**; with options: found | **missed** |
@@ -23,7 +24,7 @@ I wrote pytest-queryguard, so read this with that in mind. The cases are not a r
 | Keyset pagination, 6 pages | 7 | – | quiet | quiet; with options: **flagged** |
 | The test reloads 6 rows to check them | 7 | – | quiet | **flagged** |
 
-Of the 8 fixed versions, pytest-queryguard flagged 0 and Rowtrap flagged 0, with or without the options.
+Of the 9 fixed versions, pytest-queryguard flagged 0 and Rowtrap flagged 0, with or without the options.
 <!-- results: end -->
 
 "Found" and "flagged" both mean that the tool failed the run; the last two cases have nothing to fix in the app. Each case runs alone, with the tool's default settings. "With options" is a second run with the settings its documentation gives for such a case:

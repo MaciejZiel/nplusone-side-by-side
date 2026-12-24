@@ -39,7 +39,7 @@ The `SELECT` columns don't come from either tool. They are what PostgreSQL count
 - **Fixture:** pytest-queryguard measures only the test body, so that rows seeded in fixtures don't raise alarms. An N+1 that runs in a fixture passes, unless the fixture checks it with `record_queries()`. On the wire there is no difference between a fixture and a test.
 - **Subprocess:** the plugin sees only its own process. Rowtrap sees every process that connects through it.
 - **Slow loop:** Rowtrap ends a loop after a pause of 500 ms. `--burst-gap-ms` raises that.
-- **Ids from the caller:** Rowtrap reports an N+1 when an earlier query returned the keys. Here none did, so it lists a "possible loop" from 5 different values on, and fails only with `--max-possible-loops`. pytest-queryguard counts repeats of one statement: 5 by default, fewer with `queryguard_small_repeat_threshold`.
+- **Ids from the caller:** Rowtrap reports an N+1 when an earlier `SELECT` returned the keys. Here none did, so it lists a "possible loop" from 5 different values on, and fails only with `--max-possible-loops`. pytest-queryguard counts repeats of one statement: 5 by default, fewer with `queryguard_small_repeat_threshold`.
 - **Pagination:** six pages take seven queries, because the last one finds nothing. To `--max-possible-loops 0` they are one query repeated with different values.
 - **Reloading rows:** these queries come from the test's own assertions. pytest-queryguard knows the calling line and leaves test code out. Rowtrap doesn't see the caller, and the queries are real.
 

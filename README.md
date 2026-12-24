@@ -5,7 +5,7 @@ The same small Django app on PostgreSQL, checked by two tools that look for N+1 
 - [pytest-queryguard](https://github.com/MaciejZiel/pytest-queryguard) 1.4.0 is a pytest plugin. It runs inside the test process and sees the ORM: which relationship was loaded, and on which line.
 - [Rowtrap](https://github.com/rossbuckley/rowtrap) 1.4.0 sits between the tests and PostgreSQL. It sees every query on the wire, whichever process or language sent it, and the rows that came back.
 
-I wrote pytest-queryguard, so read this with that in mind. The cases are not a random sample: I picked them with both tools' documentation open, to show where each approach stops working. If one is missing or set up unfairly, open a pull request.
+I wrote pytest-queryguard, so read this with that in mind. The cases are not a random sample: I picked them with both tools' documentation open, to show where each approach stops working. Ross Buckley, who wrote Rowtrap, [checked its setup and the explanations below](https://github.com/MaciejZiel/nplusone-side-by-side/pull/1) and added the thread pool case. If a case is missing or set up unfairly, open a pull request.
 
 ## Results
 

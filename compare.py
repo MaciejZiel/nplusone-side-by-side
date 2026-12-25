@@ -45,7 +45,12 @@ FIXED = [(f"{test}_fixed", "", False) for test, _, problem in CASES if problem]
 NOT_CHECKED = {("test_unbounded_select", "queryguard")}
 
 # The options that the tools' own documentation gives for the cases they miss.
-QUERYGUARD_OPTIONS = ["-o", "queryguard_small_repeat_threshold=3"]
+QUERYGUARD_OPTIONS = [
+    "-o",
+    "queryguard_small_repeat_threshold=3",
+    "-o",
+    "queryguard_fixtures=fail",
+]
 ROWTRAP_OPTIONS = ["--burst-gap-ms", "1000", "--max-possible-loops", "0"]
 
 
